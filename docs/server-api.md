@@ -28,6 +28,8 @@ Response `429` (JSON `{ "reason": "busy", "error": string }`, header `Retry-Afte
 
 Response `413` (JSON `{ "reason": "too_large", "error": string }`): the request body is over 25 MB. The server refuses it without reading it.
 
+A redirect is refused, not followed: the prompt goes to `baseUrl` and nowhere else.
+
 Any other status is an error; the plugin passes the status and the first 300 characters of the body to the agent.
 
 ## Expected server behaviour

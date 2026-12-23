@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A cancelled request ends at once; it used to run until the image was done or the timeout passed.
+- An edit no longer comes back with "Ignored unsupported overrides ... resolution=1K" when nobody asked for a resolution.
+- A timeout above 300 s holds outside the gateway too; it used to end at 300 s with "could not reach the image server".
+- A redirect from the image server is refused and `HTTP_PROXY` is ignored, so the prompt goes to the loopback `baseUrl` and nowhere else.
+
 ## 0.1.1
 
 - A loopback `baseUrl` with a query, fragment or credentials leaves the provider unconfigured instead of breaking every request.

@@ -1,3 +1,4 @@
+import { fetchWithSsrFGuard, ssrfPolicyFromHttpBaseUrlAllowedHostname } from 'openclaw/plugin-sdk/ssrf-runtime';
 export const PROVIDER_ID = 'local-images';
 /** Square first: OpenClaw falls back to the first size when a request names none it supports. */
 export const SIZES = ['1024x1024', '832x1216', '1216x832', '768x1344', '1344x768'];
@@ -120,7 +121,10 @@ function readSeed(key, value, context) {
     }
     return value;
 }
-function describeFetchError(error, baseUrl, timeoutMs) {
+function describeFetchError(error, baseUrl, timeoutMs, signal) {
+    if (signal?.aborted) {
+        return 'the request was cancelled';
+    }
     if (error instanceof Error && error.name === 'TimeoutError') {
         return `the image server did not answer within ${timeoutMs} ms`;
     }
@@ -141,23 +145,36 @@ export async function generate(req, config) {
     let response;
     let text;
     try {
-        response = await fetch(`${config.baseUrl}/v1/images`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-                model,
-                prompt: req.prompt,
-                width,
-                height,
-                count,
-                ...(inputs[0] ? { inputImage: { base64: inputs[0].buffer.toString('base64'), mimeType: inputs[0].mimeType } } : {}),
-            }),
-            signal: AbortSignal.timeout(timeoutMs),
+        // Unlike fetch, it ignores HTTP_PROXY and refuses redirects; either could take the prompt off loopback.
+        const guarded = await fetchWithSsrFGuard({
+            url: `${config.baseUrl}/v1/images`,
+            init: {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({
+                    model,
+                    prompt: req.prompt,
+                    width,
+                    height,
+                    count,
+                    ...(inputs[0] ? { inputImage: { base64: inputs[0].buffer.toString('base64'), mimeType: inputs[0].mimeType } } : {}),
+                }),
+            },
+            policy: ssrfPolicyFromHttpBaseUrlAllowedHostname(config.baseUrl),
+            maxRedirects: 0,
+            timeoutMs,
+            signal: req.signal,
         });
-        text = await response.text();
+        response = guarded.response;
+        try {
+            text = await response.text();
+        }
+        finally {
+            await guarded.release();
+        }
     }
     catch (error) {
-        throw new Error(`${PROVIDER_ID}: ${describeFetchError(error, config.baseUrl, timeoutMs)}`, { cause: error });
+        throw new Error(`${PROVIDER_ID}: ${describeFetchError(error, config.baseUrl, timeoutMs, req.signal)}`, { cause: error });
     }
     if (!response.ok) {
         throw new Error(`${PROVIDER_ID}: the image server answered ${response.status}: ${text.slice(0, 300)}`);
@@ -197,8 +214,15 @@ export function createProvider(getConfig) {
         models: initial?.models ?? [],
         defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
         capabilities: {
-            generate: { maxCount: MAX_COUNT, supportsSize: true, supportsAspectRatio: true },
-            edit: { enabled: true, maxCount: MAX_COUNT, maxInputImages: MAX_INPUT_IMAGES, supportsSize: true, supportsAspectRatio: true },
+            generate: { maxCount: MAX_COUNT, supportsSize: true, supportsAspectRatio: true, supportsResolution: false },
+            edit: {
+                enabled: true,
+                maxCount: MAX_COUNT,
+                maxInputImages: MAX_INPUT_IMAGES,
+                supportsSize: true,
+                supportsAspectRatio: true,
+                supportsResolution: false,
+            },
             geometry: { sizes: SIZES, aspectRatios: Object.keys(ASPECT_RATIOS) },
             output: { formats: ['png'] },
         },
