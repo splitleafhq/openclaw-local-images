@@ -226,7 +226,9 @@ export function createProvider(getConfig) {
             geometry: { sizes: SIZES, aspectRatios: Object.keys(ASPECT_RATIOS) },
             output: { formats: ['png'] },
         },
+        // OpenClaw 2026.10.3, the oldest supported version, reads only isConfigured.
         isConfigured: () => getConfig() !== undefined,
+        isConfiguredAsync: async () => getConfig() !== undefined,
         generateImage: async (req) => {
             const config = getConfig();
             if (!config) {
