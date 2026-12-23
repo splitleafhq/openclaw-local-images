@@ -5,7 +5,7 @@
 - A cancelled request ends at once; it used to run until the image was done or the timeout passed.
 - An edit no longer comes back with "Ignored unsupported overrides ... resolution=1K" when nobody asked for a resolution.
 - A timeout above 300 s holds outside the gateway too; it used to end at 300 s with "could not reach the image server".
-- A redirect from the image server is refused and `HTTP_PROXY` is ignored, so the prompt goes to the loopback `baseUrl` and nowhere else.
+- A redirect from the image server is refused and `HTTP_PROXY` is ignored, so the prompt goes straight to the loopback `baseUrl`. The exception is OpenClaw's own `proxy.loopbackMode: "proxy"`.
 
 ## 0.1.1
 

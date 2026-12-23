@@ -142,14 +142,15 @@ test('a server that never answers fails with the timeout', async () => {
   }
 });
 
-test('a cancelled request ends at once instead of waiting for the image', async () => {
+// The request's own timeout is far above the test's: a cancel that never reaches the request fails here, not as a timeout.
+test('a cancelled request ends at once instead of waiting for the image', { timeout: 5000 }, async () => {
   const cancel = new AbortController();
   const pending: ServerResponse[] = [];
   const server = await imageServer((_body, res) => {
     pending.push(res);
     cancel.abort();
   });
-  await assert.rejects(generate(request({ signal: cancel.signal, timeoutMs: 2000 }), config(server.baseUrl)), /cancelled/);
+  await assert.rejects(generate(request({ signal: cancel.signal, timeoutMs: 60_000 }), config(server.baseUrl)), /cancelled/);
   for (const res of pending) {
     res.end();
   }

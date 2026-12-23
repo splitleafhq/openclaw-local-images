@@ -42,7 +42,7 @@ Name each test for the failure it prevents: `a symlinked save folder is refused`
 
 ## Nothing published may identify a setup
 
-This repository is public. The setups that run it aren't. `test/leaks.test.ts` scans every file in the repository and refuses:
+This repository is public. The setups that run it aren't. `test/leaks.test.ts` scans every file in the repository except `dist/`, which is built from `src/`, and refuses:
 - home paths;
 - email addresses;
 - Matrix ids;
