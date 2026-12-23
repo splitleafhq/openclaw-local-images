@@ -142,6 +142,30 @@ test('a server that never answers fails with the timeout', async () => {
   }
 });
 
+// The request's own timeout is far above the test's: a cancel that never reaches the request fails here, not as a timeout.
+test('a cancelled request ends at once instead of waiting for the image', { timeout: 5000 }, async () => {
+  const cancel = new AbortController();
+  const pending: ServerResponse[] = [];
+  const server = await imageServer((_body, res) => {
+    pending.push(res);
+    cancel.abort();
+  });
+  await assert.rejects(generate(request({ signal: cancel.signal, timeoutMs: 60_000 }), config(server.baseUrl)), /cancelled/);
+  for (const res of pending) {
+    res.end();
+  }
+});
+
+test('a redirect from the server is refused, so the prompt goes nowhere else', async () => {
+  const other = await imageServer((body, res) => json(res, 200, ok(String(body.model), 1)));
+  const server = await imageServer((_body, res) => {
+    res.writeHead(307, { location: `${other.baseUrl}/v1/images` });
+    res.end();
+  });
+  await assert.rejects(generate(request(), config(server.baseUrl)), /redirect/i);
+  assert.deepEqual(other.bodies, []);
+});
+
 test('more images than the provider allows are capped at four', async () => {
   const server = await imageServer((body, res) => json(res, 200, ok(String(body.model), Number(body.count))));
   await generate(request({ count: 9 }), config(server.baseUrl));
@@ -198,6 +222,12 @@ test('register lists the configured models with the first as default', () => {
   assert.equal(registered[0]?.isConfigured?.({}), true);
 });
 
+test('the provider declares no resolution support, so OpenClaw infers none and warns about none', () => {
+  const { capabilities } = createProvider(() => config('http://127.0.0.1:7860'));
+  assert.equal(capabilities.generate.supportsResolution, false);
+  assert.equal(capabilities.edit.supportsResolution, false);
+});
+
 test('register warns and reports unconfigured when the config is missing', async () => {
   const warnings: string[] = [];
   const registered: ImageGenerationProvider[] = [];
@@ -205,6 +235,14 @@ test('register warns and reports unconfigured when the config is missing', async
   assert.match(warnings[0] ?? '', /not configured/);
   assert.equal(registered[0]?.isConfigured?.({}), false);
   await assert.rejects(registered[0]?.generateImage(request()) ?? Promise.resolve(), /not configured/);
+});
+
+test('a host that reads only isConfiguredAsync sees whether the provider is configured', async () => {
+  const state: { config?: Config } = { config: config('http://127.0.0.1:7860') };
+  const provider = createProvider(() => state.config);
+  assert.equal(await provider.isConfiguredAsync?.({}), true);
+  state.config = undefined;
+  assert.equal(await provider.isConfiguredAsync?.({}), false);
 });
 
 test('createProvider reads the config at call time, so a config change needs no re-register', async () => {

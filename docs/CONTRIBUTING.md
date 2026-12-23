@@ -40,11 +40,9 @@ Write the test first and watch it fail on the unfixed code. A test written after
 
 Name each test for the failure it prevents: `a symlinked save folder is refused` says what breaks; `test_ensureRealDir` doesn't.
 
-Fixtures in `test/fixtures.ts` copy the shape of real OpenClaw tool results with synthetic content. Keep them that way: never paste a real page, search result or transcript into a fixture.
-
 ## Nothing published may identify a setup
 
-This repository is public. The setups that run it aren't. `test/leaks.test.ts` scans every file in the repository and refuses:
+This repository is public. The setups that run it aren't. `test/leaks.test.ts` scans every file in the repository except `dist/`, which is built from `src/`, and refuses:
 - home paths;
 - email addresses;
 - Matrix ids;

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The provider answers `isConfiguredAsync`. OpenClaw removes `isConfigured` in its first January 2027 stable release (2026.12.18 `docs/plugins/sdk-migration/sqlite-async.md`); without the new hook, a request that names no model would fail there when `mediaModels.image.primary` isn't set.
+- A cancelled request ends at once; it used to run until the image was done or the timeout passed.
+- An edit no longer comes back with "Ignored unsupported overrides ... resolution=1K" when nobody asked for a resolution.
+- A timeout above 300 s holds outside the gateway too; it used to end at 300 s with "could not reach the image server".
+- A redirect from the image server is refused and `HTTP_PROXY` is ignored, so the prompt goes straight to the loopback `baseUrl`. The exception is OpenClaw's own `proxy.loopbackMode: "proxy"`.
+
 ## 0.1.1
 
 - A loopback `baseUrl` with a query, fragment or credentials leaves the provider unconfigured instead of breaking every request.
