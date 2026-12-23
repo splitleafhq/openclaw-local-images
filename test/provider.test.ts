@@ -207,6 +207,14 @@ test('register warns and reports unconfigured when the config is missing', async
   await assert.rejects(registered[0]?.generateImage(request()) ?? Promise.resolve(), /not configured/);
 });
 
+test('a host that reads only isConfiguredAsync sees whether the provider is configured', async () => {
+  const state: { config?: Config } = { config: config('http://127.0.0.1:7860') };
+  const provider = createProvider(() => state.config);
+  assert.equal(await provider.isConfiguredAsync?.({}), true);
+  state.config = undefined;
+  assert.equal(await provider.isConfiguredAsync?.({}), false);
+});
+
 test('createProvider reads the config at call time, so a config change needs no re-register', async () => {
   const server = await imageServer((body, res) => json(res, 200, ok(String(body.model), 1)));
   const state: { config?: Config } = {};

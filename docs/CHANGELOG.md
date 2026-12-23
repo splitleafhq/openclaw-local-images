@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The provider answers `isConfiguredAsync`. OpenClaw removes `isConfigured` in its first January 2027 stable release (2026.12.18 `docs/plugins/sdk-migration/sqlite-async.md`); without the new hook, image generation would stop there when `mediaModels.image.primary` isn't set.
+
 ## 0.1.1
 
 - A loopback `baseUrl` with a query, fragment or credentials leaves the provider unconfigured instead of breaking every request.
