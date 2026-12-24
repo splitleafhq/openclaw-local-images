@@ -9,7 +9,7 @@ openclaw plugins install git:file:///path/to/openclaw-local-images@<tag or commi
 openclaw plugins inspect local-images --runtime --json
 ```
 
-OpenClaw loads the committed `dist/` through `openclaw.runtimeExtensions`, from a git install, a copy, a load path or `--link` alike (`docs/plugins/sdk-entrypoints/package-entries.md:36-38`, 2026.10.8), checked on 2026.10.8: an install runs npm without scripts, so nothing is built then, and a change to `src/` runs only after `npm run build`. `--force` confirms a source that isn't on ClawHub, and `--accept-capabilities` the image provider.
+Nothing needs building to install it: OpenClaw runs the built files in `dist/`. After a change to `src/`, run `npm run build`; an install doesn't do that. `--force` confirms a source that isn't on ClawHub, and `--accept-capabilities` confirms the image provider. Checked on OpenClaw 2026.10.8.
 
 ## Configure
 
