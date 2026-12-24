@@ -9,7 +9,7 @@ openclaw plugins install git:file:///path/to/openclaw-local-images@<tag or commi
 openclaw plugins inspect local-images --runtime --json
 ```
 
-You don't need to build anything: the built files are in `dist/`. `--force` confirms a source that isn't on ClawHub, and `--accept-capabilities` allows the image provider. If you change `src/`, run `npm run build`: an install doesn't. Checked on OpenClaw 2026.10.8.
+Nothing needs building to install it: OpenClaw runs the built files in `dist/`. After a change to `src/`, run `npm run build`; an install doesn't do that. `--force` confirms a source that isn't on ClawHub, and `--accept-capabilities` confirms the image provider. Checked on OpenClaw 2026.10.8.
 
 ## Configure
 
