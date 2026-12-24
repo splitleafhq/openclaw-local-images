@@ -145,7 +145,7 @@ function parseResponse(body: unknown): ServerResponse {
   return { model: body.model, images, timings };
 }
 
-/** One line naming what made the image, so the owner can see which model ran and how long it took. */
+/** One line naming what made the image, to show which model ran and how long it took. */
 export function describe(model: string, seed: number | string, timings: Timings): string {
   const parts = [model, `seed ${seed}`];
   const total = (timings.waitSeconds ?? 0) + (timings.loadSeconds ?? 0) + (timings.generateSeconds ?? 0);
