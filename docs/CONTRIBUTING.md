@@ -14,7 +14,7 @@ npm run build
 
 Commit `dist/` with any change to `src/`; CI fails when it doesn't match a fresh build.
 
-Run `git config core.hooksPath .githooks` once per clone. The pre-push hook then runs `scripts/check`, the same checks as CI, and a failed check stops the push.
+Run `scripts/check` before every push: the same checks as CI. It installs the packages first when they are missing or old.
 
 `npm test` fails below 80% line, 85% branch or 80% function coverage of `src/`.
 
