@@ -1,31 +1,27 @@
 #!/bin/sh
-# Runs what CI runs; prints one line per step and exits nonzero if any step failed.
+# Runs what CI runs; prints one line per step with its seconds and exits nonzero if any step failed.
+cd "$(dirname "$0")/.." || exit 1
 status=0
+step() {
+  name=$1 start=$(date +%s)
+  shift
+  out=$("$@" 2>&1)
+  code=$?
+  if [ "$code" -eq 0 ]; then result='ok  '; else result=FAIL status=1; fi
+  echo "$result $name ($(($(date +%s) - start)) s)"
+  [ "$code" -eq 0 ] || echo "$out"
+  return "$code"
+}
 # The packages package-lock.json names, as CI installs them: a new worktree has none, and after a merge the old ones can be here.
-if ! [ node_modules/.package-lock.json -nt package-lock.json ]; then
-  if out=$(npm ci --ignore-scripts --no-audit --no-fund 2>&1); then
-    echo "ok   packages"
-  else
-    echo "FAIL packages"
-    echo "$out"
-    exit 1
-  fi
-fi
-for step in lint typecheck test build; do
-  if out=$(npm run --silent "$step" 2>&1); then
-    echo "ok   $step"
-  else
-    echo "FAIL $step"
-    echo "$out"
-    status=1
-  fi
-done
+[ node_modules/.package-lock.json -nt package-lock.json ] || step packages npm ci --ignore-scripts --no-audit --no-fund || exit 1
 # OpenClaw installs run npm with --ignore-scripts, so the committed dist/ is what runs.
-if git diff --exit-code --quiet -- dist && test -z "$(git ls-files --others --exclude-standard -- dist)"; then
-  echo "ok   dist"
-else
-  echo "FAIL dist: commit the rebuilt dist/"
+# shellcheck disable=SC2329 # step calls it
+dist() {
+  git diff --exit-code --quiet -- dist && test -z "$(git ls-files --others --exclude-standard -- dist)" && return
+  echo "commit the rebuilt dist/"
   git status --short -- dist
-  status=1
-fi
-exit $status
+  return 1
+}
+for script in lint typecheck test build; do step "$script" npm run --silent "$script"; done
+step dist dist
+exit "$status"
