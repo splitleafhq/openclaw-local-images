@@ -28,6 +28,17 @@
         },
         "minItems": 1,
         "description": "Model ids the image server serves. The first is the default; the agent picks another per call with model=local-images/<id>."
+      },
+      "extraSizesByModel": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d+x\\d+$"
+          }
+        },
+        "description": "Sizes a model takes besides the five every model has, by model id, such as 2048x1152. The server has to accept them."
       }
     }
   }

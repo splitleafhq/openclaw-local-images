@@ -1,6 +1,6 @@
 import { fetchWithSsrFGuard, ssrfPolicyFromHttpBaseUrlAllowedHostname } from 'openclaw/plugin-sdk/ssrf-runtime';
 export const PROVIDER_ID = 'local-images';
-/** Square first: OpenClaw falls back to the first size when a request names none it supports. */
+/** What every model takes. Square first: OpenClaw falls back to the first size when a request names none it supports. */
 export const SIZES = ['1024x1024', '832x1216', '1216x832', '768x1344', '1344x768'];
 const ASPECT_RATIOS = {
     '1:1': '1024x1024',
@@ -59,11 +59,18 @@ export function resolveConfig(raw) {
     if (ids.length === 0) {
         return undefined;
     }
-    return { baseUrl: baseUrl.replace(/\/+$/, ''), models: [...new Set(ids)] };
+    const config = { baseUrl: baseUrl.replace(/\/+$/, ''), models: [...new Set(ids)] };
+    if (isRecord(raw.extraSizesByModel)) {
+        config.extraSizesByModel = Object.fromEntries(Object.entries(raw.extraSizesByModel).map(([model, sizes]) => [model, readSizes(sizes)]));
+    }
+    return config;
 }
-export function resolveSize(req) {
+function readSizes(raw) {
+    return Array.isArray(raw) ? raw.filter((size) => typeof size === 'string' && /^\d+x\d+$/.test(size)) : [];
+}
+export function resolveSize(req, extra = []) {
     let size = SIZES[0] ?? '1024x1024';
-    if (req.size && SIZES.includes(req.size)) {
+    if (req.size && [...SIZES, ...extra].includes(req.size)) {
         size = req.size;
     }
     else if (req.aspectRatio && ASPECT_RATIOS[req.aspectRatio]) {
@@ -139,7 +146,7 @@ export async function generate(req, config) {
         throw new Error(`${PROVIDER_ID}: at most ${MAX_INPUT_IMAGES} reference image per request`);
     }
     const model = resolveModel(req.model, config);
-    const { width, height } = resolveSize(req);
+    const { width, height } = resolveSize(req, config.extraSizesByModel?.[model]);
     const count = Math.min(Math.max(req.count ?? 1, 1), MAX_COUNT);
     const timeoutMs = req.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     let response;
@@ -207,6 +214,7 @@ export async function generate(req, config) {
 }
 export function createProvider(getConfig) {
     const initial = getConfig();
+    const sizesByModel = Object.fromEntries(Object.entries(initial?.extraSizesByModel ?? {}).map(([model, extra]) => [model, [...SIZES, ...extra]]));
     return {
         id: PROVIDER_ID,
         label: 'Local images',
@@ -223,7 +231,7 @@ export function createProvider(getConfig) {
                 supportsAspectRatio: true,
                 supportsResolution: false,
             },
-            geometry: { sizes: SIZES, aspectRatios: Object.keys(ASPECT_RATIOS) },
+            geometry: { sizes: SIZES, sizesByModel, aspectRatios: Object.keys(ASPECT_RATIOS) },
             output: { formats: ['png'] },
         },
         // OpenClaw 2026.10.3, the oldest supported version, reads only isConfigured.

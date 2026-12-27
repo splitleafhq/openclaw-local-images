@@ -12,7 +12,7 @@ Request (JSON):
 |---|---|---|
 | `model` | string | One of the plugin's configured `models` |
 | `prompt` | string | Passed through unchanged |
-| `width`, `height` | integer | One of the sizes in `src/provider.ts` (`SIZES`) |
+| `width`, `height` | integer | One of the sizes in `src/provider.ts` (`SIZES`), or one the config lists for this model (`extraSizesByModel`) |
 | `count` | integer | 1–4 |
 | `inputImage` | object, optional | `{ "base64": string, "mimeType": string }`: a reference image to edit or build from (a sketch, an earlier result). The server decides what the model does with it (edit, or refine at a set strength) |
 
@@ -24,7 +24,7 @@ Response `200` (JSON):
 | `images` | array | `{ "pngBase64": string, "seed": number }`, at least one. `pngBase64` must decode to data starting with the PNG signature; anything else, an empty string included, fails the whole request. A seed above 2^53 − 1 keeps its exact digits: the plugin reads it from the response text and puts it in the image metadata as a decimal string |
 | `timings` | object, optional | `waitSeconds` (queued behind another image), `loadSeconds` (cold load or model swap), `generateSeconds` |
 
-Response `429` (JSON `{ "reason": "busy", "error": string }`, header `Retry-After` in seconds): a heavy model was requested and it could not start. Heavy models run only alone. A heavy request waits up to the server's `heavyWaitSeconds` (default 60) for in-flight images to finish, holding a reservation: images arriving meanwhile queue behind it. It is refused with 429 when that wait runs out, or at once when another heavy request is already waiting or rendering. Light requests never get 429; they wait behind a heavy one. `Retry-After` is the heavy model's typical render time. `error` names a light model to use instead.
+Response `429` (JSON `{ "reason": "busy", "error": string }`, header `Retry-After` in seconds): a heavy model was requested and it could not start. Heavy models run only alone. A heavy request waits up to the server's `heavyWaitSeconds` (default 60) for in-flight images to finish, holding a reservation: images arriving meanwhile queue behind it. It is refused with 429 when that wait runs out, or at once when another heavy request is already waiting or rendering. Light requests never get 429; they wait behind a heavy one. `Retry-After` is the heavy model's typical render time. `error` names a light model to use instead. A server that checks free memory before a load answers 429 with `reason: memory`, for any model.
 
 Response `413` (JSON `{ "reason": "too_large", "error": string }`): the request body is over 25 MB. The server refuses it without reading it.
 
