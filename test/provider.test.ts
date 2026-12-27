@@ -3,7 +3,7 @@ import { type IncomingMessage, type Server, type ServerResponse, createServer } 
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { type PluginHost, registerLocalImages } from '../src/index.ts';
-import { type Config, type ImageGenerationProvider, createProvider, generate, isLoopbackUrl, resolveConfig, resolveModel, resolveSize } from '../src/provider.ts';
+import { SIZES, type Config, type ImageGenerationProvider, createProvider, generate, isLoopbackUrl, resolveConfig, resolveModel, resolveSize } from '../src/provider.ts';
 
 type Request = Parameters<ImageGenerationProvider['generateImage']>[0];
 type Handler = (body: Record<string, unknown>, res: ServerResponse) => void;
@@ -96,6 +96,16 @@ test('an aspect ratio maps to its size, and an unsupported size falls back to sq
   assert.deepEqual(resolveSize({ aspectRatio: '16:9' }), { width: 1344, height: 768 });
   assert.deepEqual(resolveSize({ size: '832x1216' }), { width: 832, height: 1216 });
   assert.deepEqual(resolveSize({ size: '4096x4096' }), { width: 1024, height: 1024 });
+});
+
+test('an extra size reaches the server for its own model only, instead of coming out at one megapixel', async () => {
+  const server = await imageServer((body, res) => json(res, 200, ok(String(body.model), 1)));
+  const resolved = resolveConfig({ baseUrl: server.baseUrl, models: ['everyday', 'realism'], extraSizesByModel: { everyday: ['2048x1152', 7, 'big', '0x720'] } });
+  assert.ok(resolved);
+  assert.deepEqual(createProvider(() => resolved).capabilities.geometry?.sizesByModel, { everyday: [...SIZES, '2048x1152'], realism: SIZES });
+  await generate(request({ size: '2048x1152' }), resolved);
+  await generate(request({ model: 'realism', size: '2048x1152' }), resolved);
+  assert.deepEqual(server.bodies.map((body) => [body.width, body.height]), [[2048, 1152], [1024, 1024]]);
 });
 
 test('generate sends the picked model and returns PNGs naming model, seed and time', async () => {
