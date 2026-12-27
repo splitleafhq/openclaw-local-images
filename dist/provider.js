@@ -60,13 +60,14 @@ export function resolveConfig(raw) {
         return undefined;
     }
     const config = { baseUrl: baseUrl.replace(/\/+$/, ''), models: [...new Set(ids)] };
-    if (isRecord(raw.extraSizesByModel)) {
-        config.extraSizesByModel = Object.fromEntries(Object.entries(raw.extraSizesByModel).map(([model, sizes]) => [model, readSizes(sizes)]));
+    const extra = raw.extraSizesByModel;
+    if (isRecord(extra)) {
+        config.extraSizesByModel = Object.fromEntries(config.models.map((model) => [model, readSizes(extra[model])]));
     }
     return config;
 }
 function readSizes(raw) {
-    return Array.isArray(raw) ? raw.filter((size) => typeof size === 'string' && /^\d+x\d+$/.test(size)) : [];
+    return Array.isArray(raw) ? raw.filter((size) => typeof size === 'string' && /^[1-9]\d{1,3}x[1-9]\d{1,3}$/.test(size)) : [];
 }
 export function resolveSize(req, extra = []) {
     let size = SIZES[0] ?? '1024x1024';
@@ -214,7 +215,7 @@ export async function generate(req, config) {
 }
 export function createProvider(getConfig) {
     const initial = getConfig();
-    const sizesByModel = Object.fromEntries(Object.entries(initial?.extraSizesByModel ?? {}).map(([model, extra]) => [model, [...SIZES, ...extra]]));
+    const sizesByModel = Object.fromEntries((initial?.models ?? []).map((model) => [model, [...SIZES, ...(initial?.extraSizesByModel?.[model] ?? [])]]));
     return {
         id: PROVIDER_ID,
         label: 'Local images',

@@ -100,9 +100,9 @@ test('an aspect ratio maps to its size, and an unsupported size falls back to sq
 
 test('an extra size reaches the server for its own model only, instead of coming out at one megapixel', async () => {
   const server = await imageServer((body, res) => json(res, 200, ok(String(body.model), 1)));
-  const resolved = resolveConfig({ baseUrl: server.baseUrl, models: ['everyday', 'realism'], extraSizesByModel: { everyday: ['2048x1152', 7, 'big'] } });
+  const resolved = resolveConfig({ baseUrl: server.baseUrl, models: ['everyday', 'realism'], extraSizesByModel: { everyday: ['2048x1152', 7, 'big', '0x720'] } });
   assert.ok(resolved);
-  assert.deepEqual(createProvider(() => resolved).capabilities.geometry?.sizesByModel, { everyday: [...SIZES, '2048x1152'] });
+  assert.deepEqual(createProvider(() => resolved).capabilities.geometry?.sizesByModel, { everyday: [...SIZES, '2048x1152'], realism: SIZES });
   await generate(request({ size: '2048x1152' }), resolved);
   await generate(request({ model: 'realism', size: '2048x1152' }), resolved);
   assert.deepEqual(server.bodies.map((body) => [body.width, body.height]), [[2048, 1152], [1024, 1024]]);

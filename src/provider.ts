@@ -99,14 +99,15 @@ export function resolveConfig(raw: unknown): Config | undefined {
     return undefined;
   }
   const config: Config = { baseUrl: baseUrl.replace(/\/+$/, ''), models: [...new Set(ids)] };
-  if (isRecord(raw.extraSizesByModel)) {
-    config.extraSizesByModel = Object.fromEntries(Object.entries(raw.extraSizesByModel).map(([model, sizes]) => [model, readSizes(sizes)]));
+  const extra = raw.extraSizesByModel;
+  if (isRecord(extra)) {
+    config.extraSizesByModel = Object.fromEntries(config.models.map((model) => [model, readSizes(extra[model])]));
   }
   return config;
 }
 
 function readSizes(raw: unknown): string[] {
-  return Array.isArray(raw) ? raw.filter((size): size is string => typeof size === 'string' && /^\d+x\d+$/.test(size)) : [];
+  return Array.isArray(raw) ? raw.filter((size): size is string => typeof size === 'string' && /^[1-9]\d{1,3}x[1-9]\d{1,3}$/.test(size)) : [];
 }
 
 export function resolveSize(req: Pick<ImageGenerationRequest, 'size' | 'aspectRatio'>, extra: string[] = []): { width: number; height: number } {
@@ -258,7 +259,7 @@ export async function generate(req: ImageGenerationRequest, config: Config): Pro
 
 export function createProvider(getConfig: () => Config | undefined): ImageGenerationProvider {
   const initial = getConfig();
-  const sizesByModel = Object.fromEntries(Object.entries(initial?.extraSizesByModel ?? {}).map(([model, extra]) => [model, [...SIZES, ...extra]]));
+  const sizesByModel = Object.fromEntries((initial?.models ?? []).map((model) => [model, [...SIZES, ...(initial?.extraSizesByModel?.[model] ?? [])]]));
   return {
     id: PROVIDER_ID,
     label: 'Local images',
