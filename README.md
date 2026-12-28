@@ -43,7 +43,7 @@ The agent can override the model per call: `image_generate model=local-images/re
 
 ## The server
 
-Any server that speaks [the image server API](docs/server-api.md). The plugin only sends a model, a prompt, a size and a count, and returns the PNGs with model, seed and timings.
+Any server that speaks [the image server API](docs/server-api.md). The plugin sends only a model, a prompt, a size, a count and, for an edit, one reference image, and returns the PNGs with model, seed and timings.
 
 ## Limits
 
