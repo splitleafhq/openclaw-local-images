@@ -9,7 +9,7 @@ type GeneratedImageAsset = ImageGenerationResult['images'][number];
 
 export const PROVIDER_ID = 'local-images';
 
-/** Square first: OpenClaw falls back to the first size when a request names none it supports. */
+/** What every model takes. Square first: OpenClaw falls back to the first size when a request names none it supports. */
 export const SIZES = ['1024x1024', '832x1216', '1216x832', '768x1344', '1344x768'];
 
 const ASPECT_RATIOS: Record<string, string> = {
@@ -28,6 +28,8 @@ const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
 export interface Config {
   baseUrl: string;
   models: string[];
+  /** Sizes a model takes besides `SIZES`. */
+  extraSizesByModel?: Record<string, string[]>;
 }
 
 export interface Timings {
@@ -96,12 +98,21 @@ export function resolveConfig(raw: unknown): Config | undefined {
   if (ids.length === 0) {
     return undefined;
   }
-  return { baseUrl: baseUrl.replace(/\/+$/, ''), models: [...new Set(ids)] };
+  const config: Config = { baseUrl: baseUrl.replace(/\/+$/, ''), models: [...new Set(ids)] };
+  const extra = raw.extraSizesByModel;
+  if (isRecord(extra)) {
+    config.extraSizesByModel = Object.fromEntries(config.models.map((model) => [model, readSizes(extra[model])]));
+  }
+  return config;
 }
 
-export function resolveSize(req: Pick<ImageGenerationRequest, 'size' | 'aspectRatio'>): { width: number; height: number } {
+function readSizes(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((size): size is string => typeof size === 'string' && /^[1-9]\d{1,3}x[1-9]\d{1,3}$/.test(size)) : [];
+}
+
+export function resolveSize(req: Pick<ImageGenerationRequest, 'size' | 'aspectRatio'>, extra: string[] = []): { width: number; height: number } {
   let size = SIZES[0] ?? '1024x1024';
-  if (req.size && SIZES.includes(req.size)) {
+  if (req.size && [...SIZES, ...extra].includes(req.size)) {
     size = req.size;
   } else if (req.aspectRatio && ASPECT_RATIOS[req.aspectRatio]) {
     size = ASPECT_RATIOS[req.aspectRatio] ?? size;
@@ -182,7 +193,7 @@ export async function generate(req: ImageGenerationRequest, config: Config): Pro
     throw new Error(`${PROVIDER_ID}: at most ${MAX_INPUT_IMAGES} reference image per request`);
   }
   const model = resolveModel(req.model, config);
-  const { width, height } = resolveSize(req);
+  const { width, height } = resolveSize(req, config.extraSizesByModel?.[model]);
   const count = Math.min(Math.max(req.count ?? 1, 1), MAX_COUNT);
   const timeoutMs = req.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   let response: Response;
@@ -248,6 +259,7 @@ export async function generate(req: ImageGenerationRequest, config: Config): Pro
 
 export function createProvider(getConfig: () => Config | undefined): ImageGenerationProvider {
   const initial = getConfig();
+  const sizesByModel = Object.fromEntries((initial?.models ?? []).map((model) => [model, [...SIZES, ...(initial?.extraSizesByModel?.[model] ?? [])]]));
   return {
     id: PROVIDER_ID,
     label: 'Local images',
@@ -264,7 +276,7 @@ export function createProvider(getConfig: () => Config | undefined): ImageGenera
         supportsAspectRatio: true,
         supportsResolution: false,
       },
-      geometry: { sizes: SIZES, aspectRatios: Object.keys(ASPECT_RATIOS) },
+      geometry: { sizes: SIZES, sizesByModel, aspectRatios: Object.keys(ASPECT_RATIOS) },
       output: { formats: ['png'] },
     },
     // OpenClaw 2026.10.3, the oldest supported version, reads only isConfigured.
