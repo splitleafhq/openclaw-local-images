@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- New setting `extraSizesByModel`: sizes a model takes besides the five usual ones, such as `2048x1152`. A request for one of them reaches the image server as asked. Without the setting nothing changes. The server has to accept the sizes.
+- For a size that isn't listed, OpenClaw picks the closest shape first, then the closest area (2026.12.21). With `2048x1152` listed, a request for `1280x720` comes out at `2048x1152`.
+- The server API names a second reason for a 429, `memory`: too little is free to load the model. Any model can get it.
+
 ## 0.1.2
 
 - The provider answers `isConfiguredAsync`. OpenClaw removes `isConfigured` in its first January 2027 stable release (2026.12.18 `docs/plugins/sdk-migration/sqlite-async.md`); without the new hook, a request that names no model would fail there when `mediaModels.image.primary` isn't set.
