@@ -3,6 +3,8 @@
 ## 0.2.0
 
 - New setting `extraSizesByModel`: sizes a model takes besides the five usual ones, such as `2048x1152`. A request for one of them reaches the image server as asked. Without the setting nothing changes. The server has to accept the sizes.
+- A size no list has goes to the closest shape first, then the closest area, so with `2048x1152` listed, a request for `1280x720` comes out at `2048x1152`.
+- The server API names a third reason for a 429, `memory`: too little is free to load the model.
 
 ## 0.1.2
 
